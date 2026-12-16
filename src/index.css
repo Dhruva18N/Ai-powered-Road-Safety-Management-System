@@ -1,0 +1,302 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@layer base {
+  :root {
+    --bg-paper: #FDFDFD;
+    --surface-paper: #FFFFFF;
+    --ink-primary: #030303;
+    --ink-secondary: #696969;
+    --ink-tertiary: #464646;
+    --mint-accent: #72E3AD;
+    --mint-deep: #3FCF8E;
+    --mint-strong: #0A844E;
+    --mint-border: #15B674;
+    --hairline-border: rgba(3, 3, 3, 0.14);
+    --hairline-border-strong: rgba(3, 3, 3, 0.24);
+    --font-display: 'Manrope', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-mono: 'Source Code Pro', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg-paper);
+    color: var(--ink-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono, .tabular-nums {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  button,
+  a,
+  select,
+  summary,
+  [role="button"],
+  input[type="checkbox"],
+  input[type="radio"],
+  label {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    transition:
+      transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  button:not(:disabled):not(.rv-no-press):active,
+  [role="button"]:not([aria-disabled="true"]):not(.rv-no-press):active {
+    transform: scale(0.975);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  [role="button"]:focus-visible {
+    outline: 2px solid #0A844E;
+    outline-offset: 2px;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    transition:
+      border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+  select:focus,
+  textarea:focus {
+    box-shadow: 0 0 0 3px rgba(114, 227, 173, 0.25);
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+    cursor: pointer;
+  }
+
+  input[type="checkbox"]:active,
+  input[type="radio"]:active {
+    transform: scale(0.9);
+  }
+}
+
+/* Paper-white Technical Mint utility primitives */
+.rv-btn-mint {
+  background-color: #72E3AD;
+  color: #030303;
+  border: 1px solid rgba(10, 132, 78, 0.45);
+  border-radius: 6px;
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rv-btn-mint:hover:not(:disabled) {
+  background-color: rgba(63, 207, 142, 0.88);
+  border-color: rgba(10, 132, 78, 0.65);
+}
+
+.rv-btn-mint:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.rv-btn-outline {
+  background-color: #FDFDFD;
+  color: #030303;
+  border: 1px solid rgba(3, 3, 3, 0.16);
+  border-radius: 6px;
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rv-btn-outline:hover:not(:disabled) {
+  background-color: #F4F4F5;
+  border-color: rgba(3, 3, 3, 0.35);
+}
+
+.rv-btn-outline:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.rv-card-interactive {
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) {
+  .rv-card-interactive:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px -14px rgba(3, 3, 3, 0.2);
+  }
+}
+
+.rv-card-interactive:active {
+  transform: scale(0.988);
+}
+
+.rv-row-interactive {
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rv-spotlight-orange {
+  background: linear-gradient(to left bottom, #FA5D19 0%, rgba(250, 93, 25, 0.9) 100%);
+  box-shadow: rgba(255, 255, 255, 0.14) 0px 0px 0px 1px inset;
+  border-radius: 8px;
+  color: #FFFFFF;
+}
+
+.rv-dot-field {
+  background-image: radial-gradient(rgba(3, 3, 3, 0.12) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+@keyframes rv-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rv-popup-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes rv-bell-ring {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  15% {
+    transform: rotate(12deg);
+  }
+  30% {
+    transform: rotate(-10deg);
+  }
+  45% {
+    transform: rotate(7deg);
+  }
+  60% {
+    transform: rotate(-5deg);
+  }
+  75% {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes rv-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes rv-mic-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(220, 38, 38, 0);
+  }
+}
+
+.rv-bell-ring {
+  animation: rv-bell-ring 750ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+  transform-origin: top center;
+}
+
+.rv-shimmer {
+  background: linear-gradient(90deg, #F4F4F5 25%, #ECECEF 50%, #F4F4F5 75%);
+  background-size: 200% 100%;
+  animation: rv-shimmer 1.4s ease-in-out infinite;
+}
+
+.rv-mic-pulse {
+  animation: rv-mic-pulse 1.5s ease-in-out infinite;
+}
+
+/* Leaflet map container overrides to ensure clean stacking inside panels */
+.leaflet-container {
+  font-family: var(--font-sans);
+  z-index: 1;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 8px;
+  box-shadow: 0 8px 24px -10px rgba(3, 3, 3, 0.22);
+  border: 1px solid rgba(3, 3, 3, 0.18);
+  background-color: #FFFFFF;
+  color: #030303;
+  animation: rv-popup-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.leaflet-tooltip {
+  animation: rv-fade-in 140ms ease-out;
+}
+
+.leaflet-interactive {
+  transition: fill-opacity 150ms ease, stroke-width 150ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .rv-card-interactive:hover,
+  .rv-card-interactive:active,
+  .rv-btn-mint:active:not(:disabled),
+  .rv-btn-outline:active:not(:disabled),
+  button:not(:disabled):not(.rv-no-press):active,
+  [role="button"]:not([aria-disabled="true"]):not(.rv-no-press):active {
+    transform: none !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

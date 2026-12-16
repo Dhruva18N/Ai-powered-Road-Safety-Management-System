@@ -1,0 +1,6 @@
+{
+  "name": "RoadVision AI",
+  "description": "Intelligent AI-powered road damage detection, GIS monitoring, smart priority scoring, predictive maintenance, and municipal repair management platform.",
+  "requestFramePermissions": ["geolocation", "microphone", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

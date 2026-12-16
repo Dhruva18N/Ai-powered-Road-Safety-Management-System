@@ -1,0 +1,445 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Security Primitives
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'dhruvaprj4@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function hasUserProfile() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function currentUserRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isOfficial() {
+      return isAdmin() || (isSignedIn() && hasUserProfile() && currentUserRole() == 'official');
+    }
+
+    function isMaintenance() {
+      return isAdmin() || (isSignedIn() && hasUserProfile() && currentUserRole() == 'maintenance');
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'reportsSubmitted', 'confirmationsGiven', 'points', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'role', 'departmentId', 'ward', 'reportsSubmitted', 'confirmationsGiven', 'points', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.role in ['citizen', 'official', 'maintenance', 'admin'] &&
+        (!('departmentId' in data) || (data.departmentId is string && data.departmentId.size() <= 128)) &&
+        (!('ward' in data) || (data.ward is string && data.ward.size() <= 80)) &&
+        data.reportsSubmitted is int && data.reportsSubmitted >= 0 &&
+        data.confirmationsGiven is int && data.confirmationsGiven >= 0 &&
+        data.points is int && data.points >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'phone', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 180 &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 32)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDepartment(data) {
+      return data.keys().hasAll(['id', 'departmentName', 'jurisdiction', 'contactEmail', 'slaHours', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'departmentName', 'jurisdiction', 'contactEmail', 'slaHours', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.departmentName is string && data.departmentName.size() >= 2 && data.departmentName.size() <= 120 &&
+        data.jurisdiction is string && data.jurisdiction.size() >= 2 && data.jurisdiction.size() <= 120 &&
+        data.contactEmail is string && data.contactEmail.size() >= 3 && data.contactEmail.size() <= 180 &&
+        data.slaHours is int && data.slaHours > 0 && data.slaHours <= 720 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMaintenanceTeam(data) {
+      return data.keys().hasAll(['id', 'teamName', 'departmentId', 'ward', 'availability', 'currentLat', 'currentLng', 'activeTaskCount', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'teamName', 'departmentId', 'ward', 'availability', 'currentLat', 'currentLng', 'activeTaskCount', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.teamName is string && data.teamName.size() >= 2 && data.teamName.size() <= 120 &&
+        data.departmentId is string && data.departmentId.size() <= 128 &&
+        data.ward is string && data.ward.size() <= 80 &&
+        data.availability in ['Available', 'On Task', 'En Route', 'Off Duty'] &&
+        data.currentLat is number && data.currentLat >= -90 && data.currentLat <= 90 &&
+        data.currentLng is number && data.currentLng >= -180 && data.currentLng <= 180 &&
+        data.activeTaskCount is int && data.activeTaskCount >= 0 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRoadReport(data) {
+      return data.keys().hasAll([
+          'complaintId', 'createdByUid', 'reporterAlias', 'damageType', 'description',
+          'latitude', 'longitude', 'address', 'ward', 'severity', 'priorityScore',
+          'status', 'mediaUrls', 'isBlockingTraffic', 'isSafetyHazard',
+          'confirmationsCount', 'escalated', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'complaintId', 'createdByUid', 'reporterAlias', 'damageType', 'description',
+          'latitude', 'longitude', 'address', 'ward', 'landmark', 'severity',
+          'priorityScore', 'priorityOverrideReason', 'status', 'departmentId',
+          'departmentName', 'assignedTeamId', 'assignedTeamName', 'mediaUrls',
+          'aiAnalysis', 'beforeImageUrl', 'afterImageUrl', 'repairVerificationStatus',
+          'repairCostInr', 'repairNotes', 'isBlockingTraffic', 'isSafetyHazard',
+          'confirmationsCount', 'escalated', 'escalationReason', 'citizenFeedback',
+          'isSimulated', 'createdAt', 'updatedAt', 'resolvedAt'
+        ]) &&
+        data.complaintId is string && data.complaintId.size() >= 4 && data.complaintId.size() <= 40 &&
+        isValidId(data.createdByUid) &&
+        data.reporterAlias is string && data.reporterAlias.size() >= 1 && data.reporterAlias.size() <= 80 &&
+        data.damageType is string && data.damageType.size() >= 2 && data.damageType.size() <= 64 &&
+        data.description is string && data.description.size() <= 1500 &&
+        data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+        data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+        data.address is string && data.address.size() >= 2 && data.address.size() <= 240 &&
+        data.ward is string && data.ward.size() >= 2 && data.ward.size() <= 80 &&
+        (!('landmark' in data) || (data.landmark is string && data.landmark.size() <= 140)) &&
+        data.severity in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] &&
+        data.priorityScore is number && data.priorityScore >= 0 && data.priorityScore <= 100 &&
+        (!('priorityOverrideReason' in data) || (data.priorityOverrideReason is string && data.priorityOverrideReason.size() <= 300)) &&
+        data.status in [
+          'Submitted', 'AI Analysis Pending', 'Under Verification', 'Verified',
+          'Assigned', 'Repair In Progress', 'Resolved', 'Citizen Verification Pending',
+          'Closed', 'Rejected'
+        ] &&
+        (!('departmentId' in data) || (data.departmentId is string && data.departmentId.size() <= 128)) &&
+        (!('departmentName' in data) || (data.departmentName is string && data.departmentName.size() <= 120)) &&
+        (!('assignedTeamId' in data) || (data.assignedTeamId is string && data.assignedTeamId.size() <= 128)) &&
+        (!('assignedTeamName' in data) || (data.assignedTeamName is string && data.assignedTeamName.size() <= 120)) &&
+        data.mediaUrls is list && data.mediaUrls.size() <= 5 &&
+        (data.mediaUrls.size() == 0 || (data.mediaUrls[0] is string && data.mediaUrls[0].size() <= 500)) &&
+        (!('aiAnalysis' in data) || data.aiAnalysis is map) &&
+        (!('beforeImageUrl' in data) || (data.beforeImageUrl is string && data.beforeImageUrl.size() <= 500)) &&
+        (!('afterImageUrl' in data) || (data.afterImageUrl is string && data.afterImageUrl.size() <= 500)) &&
+        (!('repairVerificationStatus' in data) || (data.repairVerificationStatus is string && data.repairVerificationStatus.size() <= 40)) &&
+        (!('repairCostInr' in data) || (data.repairCostInr is number && data.repairCostInr >= 0)) &&
+        (!('repairNotes' in data) || (data.repairNotes is string && data.repairNotes.size() <= 1000)) &&
+        data.isBlockingTraffic is bool &&
+        data.isSafetyHazard is bool &&
+        data.confirmationsCount is int && data.confirmationsCount >= 0 &&
+        data.escalated is bool &&
+        (!('escalationReason' in data) || (data.escalationReason is string && data.escalationReason.size() <= 300)) &&
+        (!('citizenFeedback' in data) || (data.citizenFeedback is string && data.citizenFeedback.size() <= 500)) &&
+        (!('isSimulated' in data) || data.isSimulated is bool) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('resolvedAt' in data) || data.resolvedAt is timestamp);
+    }
+
+    function isValidHistoryEntry(data) {
+      return data.keys().hasAll(['previousStatus', 'newStatus', 'changedByUid', 'changedByName', 'remarks', 'createdAt']) &&
+        data.keys().hasOnly(['previousStatus', 'newStatus', 'changedByUid', 'changedByName', 'remarks', 'createdAt']) &&
+        data.previousStatus is string && data.previousStatus.size() <= 64 &&
+        data.newStatus is string && data.newStatus.size() <= 64 &&
+        isValidId(data.changedByUid) &&
+        data.changedByName is string && data.changedByName.size() <= 100 &&
+        data.remarks is string && data.remarks.size() <= 400 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidConfirmation(data) {
+      return data.keys().hasAll(['uid', 'confirmationType', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'confirmationType', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.confirmationType in ['confirm_damage', 'verify_repair'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['userId', 'title', 'message', 'isRead', 'createdAt']) &&
+        data.keys().hasOnly(['userId', 'title', 'message', 'reportId', 'isRead', 'createdAt']) &&
+        isValidId(data.userId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 400 &&
+        (!('reportId' in data) || (data.reportId is string && data.reportId.size() <= 128)) &&
+        data.isRead is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidRoadHealthRecord(data) {
+      return data.keys().hasAll([
+          'segmentId', 'roadName', 'ward', 'latitude', 'longitude',
+          'healthScore', 'safetyScore', 'deteriorationRisk',
+          'recommendedInspectionDate', 'recommendedAction', 'isPrediction', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'segmentId', 'roadName', 'ward', 'latitude', 'longitude',
+          'healthScore', 'safetyScore', 'deteriorationRisk',
+          'recommendedInspectionDate', 'recommendedAction', 'isPrediction', 'updatedAt'
+        ]) &&
+        isValidId(data.segmentId) &&
+        data.roadName is string && data.roadName.size() >= 2 && data.roadName.size() <= 140 &&
+        data.ward is string && data.ward.size() >= 2 && data.ward.size() <= 80 &&
+        data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+        data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+        data.healthScore is number && data.healthScore >= 0 && data.healthScore <= 100 &&
+        data.safetyScore is number && data.safetyScore >= 0 && data.safetyScore <= 100 &&
+        data.deteriorationRisk in ['LOW', 'MODERATE', 'HIGH', 'SEVERE'] &&
+        data.recommendedInspectionDate is string && data.recommendedInspectionDate.size() <= 40 &&
+        data.recommendedAction is string && data.recommendedAction.size() <= 300 &&
+        data.isPrediction is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['actorUid', 'actorName', 'action', 'targetId', 'details', 'createdAt']) &&
+        data.keys().hasOnly(['actorUid', 'actorName', 'action', 'targetId', 'details', 'createdAt']) &&
+        isValidId(data.actorUid) &&
+        data.actorName is string && data.actorName.size() <= 100 &&
+        data.action is string && data.action.size() <= 120 &&
+        data.targetId is string && data.targetId.size() <= 128 &&
+        data.details is string && data.details.size() <= 400 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSystemConfig(data) {
+      return data.keys().hasAll(['confidenceThreshold', 'escalationSlaHours', 'duplicateRadiusMeters', 'autoAnalyzeUploads', 'updatedAt']) &&
+        data.keys().hasOnly(['confidenceThreshold', 'escalationSlaHours', 'duplicateRadiusMeters', 'autoAnalyzeUploads', 'updatedAt']) &&
+        data.confidenceThreshold is number && data.confidenceThreshold >= 0 && data.confidenceThreshold <= 100 &&
+        data.escalationSlaHours is int && data.escalationSlaHours >= 1 && data.escalationSlaHours <= 720 &&
+        data.duplicateRadiusMeters is int && data.duplicateRadiusMeters >= 10 && data.duplicateRadiusMeters <= 2000 &&
+        data.autoAnalyzeUploads is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRoadImageEvidence(data) {
+      return data.keys().hasAll([
+          'id', 'road_report_id', 'image_url', 'image_source', 'image_type',
+          'latitude', 'longitude', 'captured_at', 'license', 'attribution',
+          'verification_status', 'uploaded_by', 'created_at'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'road_report_id', 'image_url', 'image_source', 'image_type',
+          'latitude', 'longitude', 'road_segment_id', 'captured_at', 'license',
+          'attribution', 'verification_status', 'uploaded_by', 'created_at'
+        ]) &&
+        isValidId(data.id) &&
+        data.road_report_id is string && data.road_report_id.size() >= 1 && data.road_report_id.size() <= 128 &&
+        data.image_url is string && data.image_url.size() >= 4 && data.image_url.size() <= 800 &&
+        data.image_source is string && data.image_source.size() >= 2 && data.image_source.size() <= 120 &&
+        data.image_type in ['BEFORE_REPAIR', 'AFTER_REPAIR', 'IN_PROGRESS', 'HISTORICAL_STREET_VIEW', 'ILLUSTRATIVE'] &&
+        data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+        data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+        (!('road_segment_id' in data) || (data.road_segment_id is string && data.road_segment_id.size() <= 128)) &&
+        data.captured_at is string && data.captured_at.size() >= 4 && data.captured_at.size() <= 64 &&
+        data.license is string && data.license.size() >= 2 && data.license.size() <= 80 &&
+        data.attribution is string && data.attribution.size() >= 2 && data.attribution.size() <= 240 &&
+        data.verification_status in ['VERIFIED', 'UNVERIFIED', 'PENDING', 'REJECTED'] &&
+        isValidId(data.uploaded_by) &&
+        data.created_at is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /admins/{uid} {
+      allow get: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin() && isValidId(uid);
+    }
+
+    match /users/{uid} {
+      allow get: if isSignedIn() && (request.auth.uid == uid || isAdmin() || isOfficial());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(uid) && isValidUserProfile(incoming()) &&
+        incoming().uid == uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (request.auth.uid == uid && incoming().role == 'citizen')
+        );
+      allow update: if isSignedIn() && isValidId(uid) && isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (request.auth.uid == uid && incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'ward', 'reportsSubmitted', 'confirmationsGiven', 'points', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(uid);
+
+      match /private/info {
+        allow get: if isOwner(uid) || isAdmin();
+        allow list: if false;
+        allow create, update: if (isOwner(uid) || isAdmin()) && isValidId(uid) &&
+          isValidUserPrivateInfo(incoming()) &&
+          incoming().uid == uid &&
+          incoming().updatedAt == request.time;
+        allow delete: if isAdmin();
+      }
+    }
+
+    match /departments/{deptId} {
+      allow get, list: if true;
+      allow create: if isAdmin() && isValidId(deptId) && isValidDepartment(incoming()) &&
+        incoming().id == deptId && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(deptId) && isValidDepartment(incoming()) &&
+        incoming().id == existing().id && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(deptId);
+    }
+
+    match /maintenance_teams/{teamId} {
+      allow get, list: if true;
+      allow create: if isAdmin() && isValidId(teamId) && isValidMaintenanceTeam(incoming()) &&
+        incoming().id == teamId && incoming().updatedAt == request.time;
+      allow update: if isValidId(teamId) && isValidMaintenanceTeam(incoming()) &&
+        incoming().id == existing().id && incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isOfficial() && incoming().diff(existing()).affectedKeys().hasOnly(['availability', 'activeTaskCount', 'updatedAt'])) ||
+          (isMaintenance() && incoming().diff(existing()).affectedKeys().hasOnly(['availability', 'currentLat', 'currentLng', 'activeTaskCount', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(teamId);
+    }
+
+    match /road_reports/{reportId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && isValidId(reportId) && isValidRoadReport(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || incoming().status in ['Submitted', 'AI Analysis Pending', 'Under Verification']);
+      allow update: if isSignedIn() && isValidId(reportId) && isValidRoadReport(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().complaintId == existing().complaintId &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || !(existing().status in ['Closed', 'Rejected'])) && (
+          isAdmin() ||
+          (isOfficial() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'severity', 'priorityScore', 'priorityOverrideReason',
+            'departmentId', 'departmentName', 'assignedTeamId', 'assignedTeamName',
+            'repairVerificationStatus', 'escalated', 'escalationReason', 'updatedAt', 'resolvedAt'
+          ])) ||
+          (isMaintenance() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'beforeImageUrl', 'afterImageUrl', 'repairVerificationStatus',
+            'repairCostInr', 'repairNotes', 'updatedAt', 'resolvedAt'
+          ])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['confirmationsCount', 'priorityScore', 'updatedAt']) &&
+            incoming().confirmationsCount == existing().confirmationsCount + 1 &&
+            incoming().priorityScore >= existing().priorityScore &&
+            incoming().priorityScore <= existing().priorityScore + 10) ||
+          (existing().createdByUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'citizenFeedback', 'updatedAt']) &&
+            incoming().status in ['Closed', 'Citizen Verification Pending', 'Repair In Progress'])
+        );
+      allow delete: if isAdmin() && isValidId(reportId);
+
+      match /history/{historyId} {
+        allow get, list: if true;
+        allow create: if isSignedIn() && isValidId(reportId) && isValidId(historyId) &&
+          exists(/databases/$(database)/documents/road_reports/$(reportId)) &&
+          isValidHistoryEntry(incoming()) &&
+          incoming().changedByUid == request.auth.uid &&
+          incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+
+      match /confirmations/{uid} {
+        allow get, list: if true;
+        allow create: if isSignedIn() && isValidId(reportId) && isValidId(uid) &&
+          uid == request.auth.uid &&
+          exists(/databases/$(database)/documents/road_reports/$(reportId)) &&
+          isValidConfirmation(incoming()) &&
+          incoming().uid == request.auth.uid &&
+          incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    match /notifications/{notifId} {
+      allow get: if isSignedIn() && isValidId(notifId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(notifId) && isValidNotification(incoming()) &&
+        incoming().createdAt == request.time &&
+        (incoming().userId == request.auth.uid || isOfficial() || isMaintenance() || isAdmin());
+      allow update: if isSignedIn() && isValidId(notifId) && isValidNotification(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (existing().userId == request.auth.uid || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['isRead']);
+      allow delete: if isAdmin() && isValidId(notifId);
+    }
+
+    match /road_health_records/{segmentId} {
+      allow get, list: if true;
+      allow create: if (isOfficial() || isAdmin()) && isValidId(segmentId) &&
+        isValidRoadHealthRecord(incoming()) &&
+        incoming().segmentId == segmentId &&
+        incoming().updatedAt == request.time;
+      allow update: if (isOfficial() || isAdmin()) && isValidId(segmentId) &&
+        isValidRoadHealthRecord(incoming()) &&
+        incoming().segmentId == existing().segmentId &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(segmentId);
+    }
+
+    match /audit_logs/{logId} {
+      allow get, list: if isAdmin() || isOfficial();
+      allow create: if isSignedIn() && isValidId(logId) && isValidAuditLog(incoming()) &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /system_config/{configId} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(configId) &&
+        isValidSystemConfig(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /road_image_evidence/{evidenceId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && isValidId(evidenceId) &&
+        isValidRoadImageEvidence(incoming()) &&
+        incoming().id == evidenceId &&
+        incoming().uploaded_by == request.auth.uid &&
+        incoming().created_at == request.time;
+      allow update: if isSignedIn() && isValidId(evidenceId) &&
+        isValidRoadImageEvidence(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().created_at == existing().created_at &&
+        incoming().uploaded_by == existing().uploaded_by && (
+          isAdmin() ||
+          isOfficial() ||
+          isMaintenance()
+        ) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['verification_status', 'image_type', 'attribution']);
+      allow delete: if isAdmin() && isValidId(evidenceId);
+    }
+  }
+}

@@ -1,0 +1,313 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Operational user profile and RBAC role record without PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["citizen", "official", "maintenance", "admin"] },
+        "departmentId": { "type": "string", "maxLength": 128 },
+        "ward": { "type": "string", "maxLength": 80 },
+        "reportsSubmitted": { "type": "integer" },
+        "confirmationsGiven": { "type": "integer" },
+        "points": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "reportsSubmitted", "confirmationsGiven", "points", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII record for user email and phone number.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 180 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "Department": {
+      "title": "Department",
+      "description": "Municipal engineering or road maintenance department.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "departmentName": { "type": "string", "maxLength": 120 },
+        "jurisdiction": { "type": "string", "maxLength": 120 },
+        "contactEmail": { "type": "string", "maxLength": 180 },
+        "slaHours": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "departmentName", "jurisdiction", "contactEmail", "slaHours", "createdAt"]
+    },
+    "MaintenanceTeam": {
+      "title": "MaintenanceTeam",
+      "description": "Field road repair squad with live deployment location and availability.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "teamName": { "type": "string", "maxLength": 120 },
+        "departmentId": { "type": "string", "maxLength": 128 },
+        "ward": { "type": "string", "maxLength": 80 },
+        "availability": { "type": "string", "enum": ["Available", "On Task", "En Route", "Off Duty"] },
+        "currentLat": { "type": "number" },
+        "currentLng": { "type": "number" },
+        "activeTaskCount": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "teamName", "departmentId", "ward", "availability", "currentLat", "currentLng", "activeTaskCount", "updatedAt"]
+    },
+    "RoadReport": {
+      "title": "RoadReport",
+      "description": "Crowdsourced and AI-analyzed civic road damage complaint record (non-PII).",
+      "type": "object",
+      "properties": {
+        "complaintId": { "type": "string", "maxLength": 40 },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "reporterAlias": { "type": "string", "maxLength": 80 },
+        "damageType": { "type": "string", "maxLength": 64 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "address": { "type": "string", "maxLength": 240 },
+        "ward": { "type": "string", "maxLength": 80 },
+        "landmark": { "type": "string", "maxLength": 140 },
+        "severity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "priorityScore": { "type": "number" },
+        "priorityOverrideReason": { "type": "string", "maxLength": 300 },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Submitted",
+            "AI Analysis Pending",
+            "Under Verification",
+            "Verified",
+            "Assigned",
+            "Repair In Progress",
+            "Resolved",
+            "Citizen Verification Pending",
+            "Closed",
+            "Rejected"
+          ]
+        },
+        "departmentId": { "type": "string", "maxLength": 128 },
+        "departmentName": { "type": "string", "maxLength": 120 },
+        "assignedTeamId": { "type": "string", "maxLength": 128 },
+        "assignedTeamName": { "type": "string", "maxLength": 120 },
+        "mediaUrls": { "type": "array" },
+        "aiAnalysis": { "type": "object" },
+        "beforeImageUrl": { "type": "string", "maxLength": 500 },
+        "afterImageUrl": { "type": "string", "maxLength": 500 },
+        "repairVerificationStatus": { "type": "string", "maxLength": 40 },
+        "repairCostInr": { "type": "number" },
+        "repairNotes": { "type": "string", "maxLength": 1000 },
+        "isBlockingTraffic": { "type": "boolean" },
+        "isSafetyHazard": { "type": "boolean" },
+        "confirmationsCount": { "type": "integer" },
+        "escalated": { "type": "boolean" },
+        "escalationReason": { "type": "string", "maxLength": 300 },
+        "citizenFeedback": { "type": "string", "maxLength": 500 },
+        "isSimulated": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "complaintId",
+        "createdByUid",
+        "reporterAlias",
+        "damageType",
+        "description",
+        "latitude",
+        "longitude",
+        "address",
+        "ward",
+        "severity",
+        "priorityScore",
+        "status",
+        "mediaUrls",
+        "isBlockingTraffic",
+        "isSafetyHazard",
+        "confirmationsCount",
+        "escalated",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReportHistory": {
+      "title": "ReportHistory",
+      "description": "Immutable status transition audit entry for a road report.",
+      "type": "object",
+      "properties": {
+        "previousStatus": { "type": "string", "maxLength": 64 },
+        "newStatus": { "type": "string", "maxLength": 64 },
+        "changedByUid": { "type": "string", "maxLength": 128 },
+        "changedByName": { "type": "string", "maxLength": 100 },
+        "remarks": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["previousStatus", "newStatus", "changedByUid", "changedByName", "remarks", "createdAt"]
+    },
+    "CommunityConfirmation": {
+      "title": "CommunityConfirmation",
+      "description": "Citizen confirmation supporting an existing road report.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "confirmationType": { "type": "string", "enum": ["confirm_damage", "verify_repair"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "confirmationType", "createdAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "User-scoped notification alert.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 120 },
+        "message": { "type": "string", "maxLength": 400 },
+        "reportId": { "type": "string", "maxLength": 128 },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "message", "isRead", "createdAt"]
+    },
+    "RoadHealthRecord": {
+      "title": "RoadHealthRecord",
+      "description": "Corridor road health score and predictive deterioration record.",
+      "type": "object",
+      "properties": {
+        "segmentId": { "type": "string", "maxLength": 64 },
+        "roadName": { "type": "string", "maxLength": 140 },
+        "ward": { "type": "string", "maxLength": 80 },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "healthScore": { "type": "number" },
+        "safetyScore": { "type": "number" },
+        "deteriorationRisk": { "type": "string", "enum": ["LOW", "MODERATE", "HIGH", "SEVERE"] },
+        "recommendedInspectionDate": { "type": "string", "maxLength": 40 },
+        "recommendedAction": { "type": "string", "maxLength": 300 },
+        "isPrediction": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["segmentId", "roadName", "ward", "latitude", "longitude", "healthScore", "safetyScore", "deteriorationRisk", "recommendedInspectionDate", "recommendedAction", "isPrediction", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Platform-wide administrative and operational audit entry.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 100 },
+        "action": { "type": "string", "maxLength": 120 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorName", "action", "targetId", "details", "createdAt"]
+    },
+    "SystemConfig": {
+      "title": "SystemConfig",
+      "description": "Admin-managed AI detection and escalation policy settings.",
+      "type": "object",
+      "properties": {
+        "confidenceThreshold": { "type": "number" },
+        "escalationSlaHours": { "type": "integer" },
+        "duplicateRadiusMeters": { "type": "integer" },
+        "autoAnalyzeUploads": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["confidenceThreshold", "escalationSlaHours", "duplicateRadiusMeters", "autoAnalyzeUploads", "updatedAt"]
+    },
+    "RoadImageEvidence": {
+      "title": "RoadImageEvidence",
+      "description": "Provenance-tracked photographic evidence for a road damage report or segment.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "road_report_id": { "type": "string", "maxLength": 128 },
+        "image_url": { "type": "string", "maxLength": 800 },
+        "image_source": { "type": "string", "maxLength": 120 },
+        "image_type": { "type": "string", "enum": ["BEFORE_REPAIR", "AFTER_REPAIR", "IN_PROGRESS", "HISTORICAL_STREET_VIEW", "ILLUSTRATIVE"] },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "road_segment_id": { "type": "string", "maxLength": 128 },
+        "captured_at": { "type": "string", "maxLength": 64 },
+        "license": { "type": "string", "maxLength": 80 },
+        "attribution": { "type": "string", "maxLength": 240 },
+        "verification_status": { "type": "string", "enum": ["VERIFIED", "UNVERIFIED", "PENDING", "REJECTED"] },
+        "uploaded_by": { "type": "string", "maxLength": 128 },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "road_report_id",
+        "image_url",
+        "image_source",
+        "image_type",
+        "latitude",
+        "longitude",
+        "captured_at",
+        "license",
+        "attribution",
+        "verification_status",
+        "uploaded_by",
+        "created_at"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Operational user profile and role metadata (no PII)."
+    },
+    "/users/{uid}/private/info": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Strictly isolated PII (email, phone) accessible only to owner and admin."
+    },
+    "/departments/{deptId}": {
+      "schema": { "$ref": "#/entities/Department" },
+      "description": "Municipal road departments."
+    },
+    "/maintenance_teams/{teamId}": {
+      "schema": { "$ref": "#/entities/MaintenanceTeam" },
+      "description": "Field maintenance teams."
+    },
+    "/road_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/RoadReport" },
+      "description": "Public civic road damage reports."
+    },
+    "/road_reports/{reportId}/history/{historyId}": {
+      "schema": { "$ref": "#/entities/ReportHistory" },
+      "description": "Immutable status history subcollection."
+    },
+    "/road_reports/{reportId}/confirmations/{uid}": {
+      "schema": { "$ref": "#/entities/CommunityConfirmation" },
+      "description": "Per-user community confirmation subcollection."
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "User-scoped notifications."
+    },
+    "/road_health_records/{segmentId}": {
+      "schema": { "$ref": "#/entities/RoadHealthRecord" },
+      "description": "Corridor road health and predictive maintenance records."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Administrative audit trail."
+    },
+    "/system_config/{configId}": {
+      "schema": { "$ref": "#/entities/SystemConfig" },
+      "description": "Platform configuration parameters."
+    },
+    "/road_image_evidence/{evidenceId}": {
+      "schema": { "$ref": "#/entities/RoadImageEvidence" },
+      "description": "Location-verified road image evidence records with attribution and verification state."
+    }
+  }
+}
